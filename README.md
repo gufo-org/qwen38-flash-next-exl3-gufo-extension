@@ -10,12 +10,17 @@ It serves the three checkpoints, `flash-next-exl3-4bpw`,
 KV, recurrent state, MTP, rollback, snapshots, sampling), and this extension
 supplies the checkpoint binding, the trellis upload and the stages that run
 EXL3 linears. `--speculative mtp` drafts from the checkpoint's own MTP block
-and needs no `--mtp-model`.
+and needs no `--mtp-model`. `--speculative dflash2 --dflash-model
+<drafter.gguf>` drafts from a Flash-Next DFlash2 drafter
+(`incoai/Qwen3.8-Flash-Next-DFlash2-GGUF`); it scores Q8_0 copies of the
+output head and token embedding, about 1.3 GiB more than an MTP load.
 
 ```sh
 gufo extension install qwen38_flash_next_exl3   # Linux, Gufo 4d83997a or later
 gufo model install flash-next-exl3-4bpw
 gufo serve llm --model flash-next-exl3-4bpw --speculative mtp --context 32768
+gufo serve llm --model flash-next-exl3-4bpw --speculative dflash2 \
+  --dflash-model /path/to/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf
 gufo prompt -m /path/to/4.05bpw_h6_ng6 -p "Hello" --think off --speculative mtp
 gufo chat -m /path/to/4.05bpw_h6_ng6 --think off --speculative mtp
 ```
@@ -134,7 +139,7 @@ store's links, and the original files stay.
 | `tests/exl3_ops_test.cpp`, `tests/exl3_swiglu.{hpp,hip.cpp}` | Every kernel against the host reference for K2 to K6, and the fused SwiGLU group against an unfused reference kernel; GPU, labelled `slow` (about 35 s) |
 | `tests/exl3_gemv_bench.cpp` | Decode and prompt-pass linear timings on random weights; run by hand |
 | `tests/exl3_bind_test.cpp` | Binds a real checkpoint of each bits class and checks the descriptors; no GPU, skips without `QWEN38_FLASH_NEXT_EXL3_MODEL` |
-| `tests/exl3_generate_test.cpp` | Per bits class, through `Model::Load` with these stages and source: greedy AR answer, prompt against decode path, one MTP session and two batched MTP sessions (verification wider than the grouped route) against AR; GPU, skips without `QWEN38_FLASH_NEXT_EXL3_MODEL` |
+| `tests/exl3_generate_test.cpp` | Per bits class, through `Model::Load` with these stages and source: greedy AR answer, prompt against decode path, one MTP session and two batched MTP sessions (verification wider than the grouped route) against AR, and the same with the DFlash2 drafter `QWEN38_FLASH_NEXT_EXL3_DFLASH` names; GPU, skips without `QWEN38_FLASH_NEXT_EXL3_MODEL` |
 
 The code comes from Gufo's `feat/qwen38-flash-next-exl3` branch, commits
 `197ff374` (EXL3 checkpoints) and `bb5dff44` (faster decode and prompt
@@ -153,7 +158,7 @@ namespace). Changes from the branch, besides include paths and header guards:
   runner became `Stages` and `WeightSource` overrides (`flash_next/`). The
   prompt-pass shared expert still forks after the routed gate and up. The
   repack staging is freed by `UploadDone`, and the Q8_0 draft head is
-  allocated in the weight heap during the upload.
+  allocated in the weight heap during the upload, for MTP and DFlash2 loads.
 - `--mtp-model` naming another path than the checkpoint is an error.
 - `tests/exl3_pack_test.cpp` is new; the bind and generate probes became the
   model-gated `bind` and `generate` tests.
@@ -173,8 +178,10 @@ cmake --build build/exl3 --parallel 4 --target \
   qwen38_flash_next_exl3_ops_test qwen38_flash_next_exl3_bind_test \
   qwen38_flash_next_exl3_generate_test qwen38_flash_next_exl3_gemv_bench
 ctest --test-dir build/exl3 -R '^qwen38_flash_next_exl3\.' --output-on-failure
-# The bind and generate tests skip unless a checkpoint is named:
+# The bind and generate tests skip unless a checkpoint is named; generate
+# also drafts with DFlash2 when a drafter is named:
 QWEN38_FLASH_NEXT_EXL3_MODEL=/path/to/4.05bpw_h6_ng6:/path/to/3.05bpw_h5_ng5 \
+QWEN38_FLASH_NEXT_EXL3_DFLASH=/path/to/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf \
   ctest --test-dir build/exl3 -R '^qwen38_flash_next_exl3\.(bind|generate)_' \
   --output-on-failure
 build/exl3/qwen38_flash_next_exl3_gemv_bench

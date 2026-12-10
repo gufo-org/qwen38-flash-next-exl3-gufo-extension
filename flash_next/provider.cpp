@@ -1,7 +1,7 @@
 // The three EXL3 checkpoint providers: one per turboderp quantization, told
 // apart by the checkpoint's bits per weight. Each serves its checkpoint
 // directory through Flash-Next with the EXL3 stages and weight source, and
-// drafts from the checkpoint's own MTP block.
+// drafts from the checkpoint's own MTP block or a DFlash2 drafter.
 #include <exception>
 #include <filesystem>
 #include <gufo/ext/families/qwen/models/flash_next/runner.hpp>
@@ -37,11 +37,15 @@ bool ProbeBits(std::string_view model_root, double min_bits, double max_bits) {
 }
 
 /// Flash-Next's runner over the checkpoint directory: native context, MTP
-/// draft block and cache identities come from the EXL3 weight source.
+/// draft block and cache identities come from the EXL3 weight source. A
+/// DFlash2 drafter scores the head's Q8_0 copy, which the source then keeps.
 std::shared_ptr<gufo::ext::TextModelRunner> Create(
     const gufo::ext::TextRunnerOptions& options, std::string* error) {
+  const bool dflash =
+      options.speculative.backend == gufo::ext::TextSpeculativeBackend::kDFlash;
   return gufo::models::qwen38_flash_next::CreateQwenFlashNextTextRunner(
-      options, exl3::CreateExl3Stages(), exl3::CreateExl3WeightSource(), error);
+      options, exl3::CreateExl3Stages(), exl3::CreateExl3WeightSource(dflash),
+      error);
 }
 
 bool Probe4(std::string_view root) {
