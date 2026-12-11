@@ -20,10 +20,10 @@
 
 namespace gufo::ext::qwen38_flash_next_exl3 {
 
-using ::gufo::models::qwen38_flash_next::Config;
-using ::gufo::models::qwen38_flash_next::ModelWeights;
-using ::gufo::models::qwen38_flash_next::MtpWeights;
-using ::gufo::models::qwen38_flash_next::TensorRef;
+using ::gufo::models::qwen4exp::Config;
+using ::gufo::models::qwen4exp::ModelWeights;
+using ::gufo::models::qwen4exp::MtpWeights;
+using ::gufo::models::qwen4exp::TensorRef;
 
 /// One EXL3 trellis linear, or a stack of expert linears of one shape, in a
 /// checkpoint: the format_state of its TensorRef. The device stores each

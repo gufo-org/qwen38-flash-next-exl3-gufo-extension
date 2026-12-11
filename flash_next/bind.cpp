@@ -25,9 +25,9 @@
 namespace gufo::ext::qwen38_flash_next_exl3 {
 namespace {
 
-using ::gufo::models::qwen38_flash_next::HcMixer;
-using ::gufo::models::qwen38_flash_next::kHostShard;
-using ::gufo::models::qwen38_flash_next::LayerWeights;
+using ::gufo::models::qwen4exp::HcMixer;
+using ::gufo::models::qwen4exp::kHostShard;
+using ::gufo::models::qwen4exp::LayerWeights;
 namespace exl3 = ::gufo::ext::qwen38_flash_next_exl3;
 
 constexpr std::string_view kTrunk = "model.language_model.";

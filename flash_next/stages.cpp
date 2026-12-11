@@ -16,7 +16,7 @@
 namespace gufo::ext::qwen38_flash_next_exl3 {
 namespace {
 
-namespace fn = ::gufo::ext::qwen::flash_next;
+namespace fn = ::gufo::ext::qwen::qwen4exp;
 using fn::LinearInput;
 using fn::LinearJob;
 using fn::MoeRouting;
@@ -502,7 +502,7 @@ private:
 
 }  // namespace
 
-std::unique_ptr<::gufo::ext::qwen::flash_next::Stages> CreateExl3Stages() {
+std::unique_ptr<::gufo::ext::qwen::qwen4exp::Stages> CreateExl3Stages() {
   return std::make_unique<Exl3Stages>();
 }
 

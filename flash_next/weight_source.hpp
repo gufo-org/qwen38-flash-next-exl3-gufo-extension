@@ -15,7 +15,7 @@ namespace gufo::ext::qwen38_flash_next_exl3 {
 /// Q4 GGUF's, which leaves room for the larger scratch.
 inline constexpr std::uint32_t kPrefillChunkTokens = 8192;
 
-[[nodiscard]] std::unique_ptr<::gufo::ext::qwen::flash_next::WeightSource>
+[[nodiscard]] std::unique_ptr<::gufo::ext::qwen::qwen4exp::WeightSource>
 CreateExl3WeightSource();
 
 }  // namespace gufo::ext::qwen38_flash_next_exl3

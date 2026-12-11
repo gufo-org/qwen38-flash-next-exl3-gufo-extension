@@ -11,7 +11,7 @@ namespace gufo::ext::qwen38_flash_next_exl3 {
 /// passes run trellis matrix-core GEMMs for the routed experts and the head
 /// and take Flash-Next's Q8_0 routes for every other projection, expanded
 /// once per layer into the equivalent Q8_0 matrices (PromptLayer).
-[[nodiscard]] std::unique_ptr<::gufo::ext::qwen::flash_next::Stages>
+[[nodiscard]] std::unique_ptr<::gufo::ext::qwen::qwen4exp::Stages>
 CreateExl3Stages();
 
 }  // namespace gufo::ext::qwen38_flash_next_exl3

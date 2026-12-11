@@ -24,8 +24,8 @@
 namespace gufo::ext::qwen38_flash_next_exl3 {
 namespace {
 
-namespace fn = ::gufo::ext::qwen::flash_next;
-using ::gufo::models::qwen38_flash_next::NgramTable;
+namespace fn = ::gufo::ext::qwen::qwen4exp;
+using ::gufo::models::qwen4exp::NgramTable;
 
 /// Read past the end of every device tensor by the vectorized loads.
 constexpr std::size_t kTailMargin = 4096;
@@ -338,7 +338,7 @@ bool Exl3WeightSource::DraftHead(const fn::Tensor& output, fn::Tensor* head,
 
 }  // namespace
 
-std::unique_ptr<::gufo::ext::qwen::flash_next::WeightSource>
+std::unique_ptr<::gufo::ext::qwen::qwen4exp::WeightSource>
 CreateExl3WeightSource() {
   return std::make_unique<Exl3WeightSource>();
 }

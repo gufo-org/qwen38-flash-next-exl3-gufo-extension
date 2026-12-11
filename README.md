@@ -13,7 +13,7 @@ EXL3 linears. `--speculative mtp` drafts from the checkpoint's own MTP block
 and needs no `--mtp-model`.
 
 ```sh
-gufo extension install qwen38_flash_next_exl3   # Linux, Gufo 831c55d3 or later
+gufo extension install qwen38_flash_next_exl3   # Linux, Gufo 4d83997a or later
 gufo model install flash-next-exl3-4bpw
 gufo serve llm --model flash-next-exl3-4bpw --speculative mtp --context 32768
 gufo prompt -m /path/to/4.05bpw_h6_ng6 -p "Hello" --think off --speculative mtp
@@ -200,10 +200,11 @@ Format C++ with Gufo's [.clang-format](.clang-format):
 The extension uses Flash-Next's experimental headers under
 `<gufo/ext/families/qwen/models/flash_next/>` (no compatibility promise):
 `Stages`, `WeightSource` (with `NativeContextLength`, `MtpPath` and
-`UploadDone`), `Config::Validated`, `NgramTable::OpenEncoded` and the
-non-GGUF `CreateQwenFlashNextTextRunner`. No source includes a private Gufo
-header, although the `gufo::qwen38_flash_next` exports still put them on the
-include path.
+`UploadDone`), `Config::Validated`, `NgramTable::OpenEncoded`, the
+non-GGUF `CreateQwenFlashNextTextRunner`, and for the generate test the
+`Traits()` and `Ops()` that `ModelOptions` requires (`traits.hpp`). No
+source includes a private Gufo header, although the `gufo::qwen38_flash_next`
+exports still put them on the include path.
 
 ## License
 

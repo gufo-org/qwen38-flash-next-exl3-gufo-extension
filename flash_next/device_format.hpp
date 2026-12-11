@@ -23,12 +23,12 @@ struct DeviceFormat {
 /// Only this extension's weight source attaches format_state, so a tensor
 /// that carries one is an EXL3 linear.
 [[nodiscard]] inline bool IsExl3(
-    const ::gufo::ext::qwen::flash_next::Tensor& t) noexcept {
+    const ::gufo::ext::qwen::qwen4exp::Tensor& t) noexcept {
   return !t.empty() && t.format_state() != nullptr;
 }
 
 [[nodiscard]] inline rocm::Exl3Weights WeightsOf(
-    const ::gufo::ext::qwen::flash_next::Tensor& t) noexcept {
+    const ::gufo::ext::qwen::qwen4exp::Tensor& t) noexcept {
   const auto& f = *static_cast<const DeviceFormat*>(t.format_state());
   return {static_cast<const std::uint32_t*>(t.data()),
           f.suh,
