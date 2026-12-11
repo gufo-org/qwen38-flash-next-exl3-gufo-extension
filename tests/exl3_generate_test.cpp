@@ -5,7 +5,10 @@
 //   agree on the next token after the same text;
 // - MTP decoding of one session against the autoregressive tokens;
 // - two MTP sessions decoded together, whose verification passes are wider
-//   than the grouped EXL3 decode route and take the per-projection one.
+//   than the grouped EXL3 decode route and take the per-projection one;
+// - with QWEN38_FLASH_NEXT_EXL3_DFLASH naming a DFlash2 drafter GGUF, the
+//   checkpoint reloaded with that drafter: one session and two decoded
+//   together, against the autoregressive tokens.
 // Usage: qwen38_flash_next_exl3_generate_test <bits class: 4, 3 or 2>
 // QWEN38_FLASH_NEXT_EXL3_MODEL lists checkpoint directories (separated by
 // ':'); the test takes the one of its bits class and skips (exit 77) when
@@ -151,7 +154,7 @@ bool DecodeTogether(flash_next::Model& model,
     for (std::size_t i = 0; i < active.size(); ++i)
       Append(model, results[i], active[i]);
   }
-  *error = "MTP decoding made no progress";
+  *error = "speculative decoding made no progress";
   return false;
 }
 
@@ -237,5 +240,49 @@ int main(int argc, char** argv) {
   }
   Expect(a.out == ar_first, "batched MTP session 1 equals autoregressive");
   Expect(b.out == ar_second, "batched MTP session 2 equals autoregressive");
+
+  // DFlash2: the checkpoint without its MTP block, drafting from the
+  // drafter over the Q8_0 copies of the embedding and head.
+  const char* dflash = std::getenv("QWEN38_FLASH_NEXT_EXL3_DFLASH");
+  if (dflash == nullptr || *dflash == '\0') {
+    std::printf("dflash2: skipped, QWEN38_FLASH_NEXT_EXL3_DFLASH is unset\n");
+    return failures == 0 ? 0 : 1;
+  }
+  solo = {};
+  a = {};
+  b = {};
+  model.reset();
+  options.mtp_model_path.clear();
+  options.dflash_model_path = dflash;
+  model = flash_next::Model::Load(dir, options, exl3::CreateExl3Stages(),
+                                  exl3::CreateExl3WeightSource(true), &error);
+  if (!model) {
+    std::fprintf(stderr, "dflash2 load: %s\n", error.c_str());
+    return 1;
+  }
+  Speculative d;
+  if (!Start(*model, first, &d, &error) ||
+      !DecodeTogether(*model, {&d}, &error)) {
+    std::fprintf(stderr, "dflash2: %s\n", error.c_str());
+    return 1;
+  }
+  const auto& d_stats = d.session->Statistics();
+  std::printf("dflash2: %llu drafted, %llu accepted\n",
+              static_cast<unsigned long long>(d_stats.drafted),
+              static_cast<unsigned long long>(d_stats.accepted));
+  Expect(d.out == ar_first, "DFlash2 tokens equal autoregressive tokens");
+  Expect(d_stats.drafted > 0 && d_stats.accepted > 0,
+         "DFlash2 accepted drafts");
+  Speculative da;
+  Speculative db;
+  if (!Start(*model, first, &da, &error) ||
+      !Start(*model, second, &db, &error) ||
+      !DecodeTogether(*model, {&da, &db}, &error)) {
+    std::fprintf(stderr, "batched dflash2: %s\n", error.c_str());
+    return 1;
+  }
+  Expect(da.out == ar_first, "batched DFlash2 session 1 equals autoregressive");
+  Expect(db.out == ar_second,
+         "batched DFlash2 session 2 equals autoregressive");
   return failures == 0 ? 0 : 1;
 }

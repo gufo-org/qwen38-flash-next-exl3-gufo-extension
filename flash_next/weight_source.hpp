@@ -15,8 +15,10 @@ namespace gufo::ext::qwen38_flash_next_exl3 {
 /// Q4 GGUF's, which leaves room for the larger scratch.
 inline constexpr std::uint32_t kPrefillChunkTokens = 8192;
 
+/// `draft_head` keeps the Q8_0 copy of the output head (DraftHead) without
+/// the MTP block too: the DFlash2 drafter scores it.
 [[nodiscard]] std::unique_ptr<::gufo::ext::qwen::qwen4exp::WeightSource>
-CreateExl3WeightSource();
+CreateExl3WeightSource(bool draft_head = false);
 
 }  // namespace gufo::ext::qwen38_flash_next_exl3
 

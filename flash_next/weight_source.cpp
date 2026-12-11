@@ -32,6 +32,7 @@ constexpr std::size_t kTailMargin = 4096;
 
 class Exl3WeightSource final : public fn::WeightSource {
 public:
+  explicit Exl3WeightSource(bool draft_head) : draft_head_wanted_(draft_head) {}
   ~Exl3WeightSource() override { ReleaseStaging(); }
 
   [[nodiscard]] bool Probe(const std::string& model_path) const override {
@@ -69,7 +70,7 @@ public:
             model_path + "), not " + mtp_path;
       return false;
     }
-    drafts_ = !mtp_path.empty();
+    drafts_ = !mtp_path.empty() || draft_head_wanted_;
     pack_ = Pack::Open(model_path, error);
     return pack_ != nullptr;
   }
@@ -186,7 +187,8 @@ private:
   /// the weight heap; freed by UploadDone, or with the source.
   void* staging_{nullptr};
   std::size_t staging_bytes_{0};
-  bool drafts_{false};       ///< Opened with the MTP block.
+  bool draft_head_wanted_{false};  ///< Keeps draft_head_ without MTP too.
+  bool drafts_{false};  ///< Opened with the MTP block, or draft_head_wanted_.
   fn::Tensor draft_head_{};  ///< Q8_0 head in the weight heap (DraftHead).
 };
 
@@ -206,8 +208,9 @@ fn::Tensor Exl3WeightSource::Upload(const TensorRef& t,
   void* tiles = nullptr;
   void* suh = nullptr;
   void* svh = nullptr;
-  // With MTP, the head's Q8_0 expansion (DraftHead) lives in the weight
-  // heap beside it, so the model's resident bytes count it.
+  // With MTP or a DFlash2 drafter, the head's Q8_0 expansion (DraftHead)
+  // lives in the weight heap beside it, so the model's resident bytes count
+  // it.
   const bool draft_head = drafts_ && t.name == "lm_head" && n == 1;
   const std::size_t q8_bytes = out * (in / 32) * 34;
   void* q8 = nullptr;
@@ -339,8 +342,8 @@ bool Exl3WeightSource::DraftHead(const fn::Tensor& output, fn::Tensor* head,
 }  // namespace
 
 std::unique_ptr<::gufo::ext::qwen::qwen4exp::WeightSource>
-CreateExl3WeightSource() {
-  return std::make_unique<Exl3WeightSource>();
+CreateExl3WeightSource(bool draft_head) {
+  return std::make_unique<Exl3WeightSource>(draft_head);
 }
 
 }  // namespace gufo::ext::qwen38_flash_next_exl3
