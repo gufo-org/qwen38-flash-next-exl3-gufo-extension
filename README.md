@@ -16,7 +16,7 @@ and needs no `--mtp-model`. `--speculative dflash2 --dflash-model
 output head and token embedding, about 1.3 GiB more than an MTP load.
 
 ```sh
-gufo extension install qwen38_flash_next_exl3   # Linux, Gufo 4d83997a or later
+gufo extension install qwen38_flash_next_exl3   # Linux, Gufo cfb66a5b or later
 gufo model install flash-next-exl3-4bpw
 gufo serve llm --model flash-next-exl3-4bpw --speculative mtp --context 32768
 gufo serve llm --model flash-next-exl3-4bpw --speculative dflash2 \
